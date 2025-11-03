@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Despertador de Hábitos Positivos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #eef2ff; }
+        .affirmation-card { transform: scale(1); transition: transform 0.3s ease; }
+        .affirmation-card:hover { transform: scale(1.02); }
+        #alarm-display { animation: pulse 1.5s infinite; }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(109, 40, 217, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(109, 40, 217, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(109, 40, 217, 0); }
+        }
+        .vibrate { animation: shake 0.5s infinite; }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 flex items-center justify-center min-h-screen">
+    <div id="app" class="w-full max-w-xl mx-auto bg-white rounded-2xl shadow-2xl p-6 md:p-10 text-center">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-indigo-700 mb-2">🧘 Despertador de Hábitos</h1>
+        <p class="text-center text-gray-600 mb-8">Comece o dia com foco no bem-estar e uma tarefa positiva.</p>
+
+        <!-- Configuração -->
+        <div id="setup-view" class="bg-indigo-50 p-6 rounded-lg shadow-inner mb-8">
+            <h2 class="text-xl font-bold text-indigo-800 mb-4">Defina o Horário do Hábito</h2>
+            <input type="time" id="alarmTime" value="07:00" class="w-full mt-1 p-3 border border-indigo-300 rounded-lg text-2xl text-center">
+            <button id="setAlarmBtn" class="w-full bg-indigo-600 text-white font-bold py-3 mt-4 rounded-lg hover:bg-indigo-700 transition">
+                Ativar Lembrete de Hábito
+            </button>
+        </div>
+
+        <!-- Display do Alarme -->
+        <div id="alarm-view" class="hidden">
+            <p class="text-lg text-gray-500 mb-2">Próximo Hábito Marcado para:</p>
+            <div id="alarm-display" class="inline-block p-4 rounded-full bg-indigo-500 text-white text-4xl font-extrabold mb-8">07:00</div>
+            <p id="current-time" class="text-gray-700 text-xl font-medium"></p>
+
+            <button id="simulateAlarmBtn" class="w-full bg-green-500 text-white font-bold py-3 mt-6 rounded-lg hover:bg-green-600 transition">
+                (Simular) Acionar Alarme Agora!
+            </button>
+        </div>
+
+        <!-- Tela de Afirmação -->
+        <div id="affirmation-view" class="fixed inset-0 bg-indigo-900 bg-opacity-95 flex items-center justify-center p-4 z-50 hidden">
+            <div class="affirmation-card bg-white p-8 rounded-2xl shadow-2xl text-center max-w-sm w-full">
+                <h2 class="text-3xl font-extrabold text-indigo-700 mb-4">✨ Sua Afirmação:</h2>
+                <p id="affirmationText" class="text-2xl text-gray-800 italic mb-6">Eu sou capaz de realizar meus objetivos.</p>
+                
+                <h3 class="text-xl font-bold text-indigo-600 mb-2">Tarefa do Dia:</h3>
+                <p id="microTask" class="text-lg text-gray-700 border-b pb-2 mb-4">Beba um copo de água antes de olhar o celular.</p>
+
+                <button id="stopAlarmBtn" class="w-full bg-red-500 text-white font-bold py-3 px-6 rounded-full mt-6 hover:bg-red-600 transition">
+                    Entendido! Começar o Dia
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const affirmations = [
+            { text: "Eu sou capaz de realizar meus objetivos.", task: "Defina a meta mais importante do dia em uma frase." },
+            { text: "Minha paz interior é minha prioridade.", task: "Passe 5 minutos em silêncio antes de ligar qualquer tela." },
+            { text: "Eu irradio confiança e auto-estima.", task: "Olhe-se no espelho e sorria por 10 segundos." },
+            { text: "Estou aberto(a) a novas oportunidades.", task: "Anote uma ideia criativa que surgiu na sua mente." },
+            { text: "Minhas ações criam mudanças positivas.", task: "Mande uma mensagem de agradecimento a alguém inesperado." }
+        ];
+
+        const alarmTimeEl = document.getElementById('alarmTime');
+        const setAlarmBtn = document.getElementById('setAlarmBtn');
+        const alarmDisplayEl = document.getElementById('alarm-display');
+        const simulateAlarmBtn = document.getElementById('simulateAlarmBtn');
+        const stopAlarmBtn = document.getElementById('stopAlarmBtn');
+        const setupViewEl = document.getElementById('setup-view');
+        const alarmViewEl = document.getElementById('alarm-view');
+        const affirmationViewEl = document.getElementById('affirmation-view');
+        const affirmationTextEl = document.getElementById('affirmationText');
+        const microTaskEl = document.getElementById('microTask');
+        const currentTimeEl = document.getElementById('current-time');
+
+        let alarmInterval;
+        let clockInterval;
+        let alarmSet = false;
+
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            currentTimeEl.textContent = `Hora atual: ${hours}:${minutes}:${seconds}`;
+
+            if (alarmSet) {
+                const alarmHour = alarmTimeEl.value.substring(0, 2);
+                const alarmMinute = alarmTimeEl.value.substring(3, 5);
+
+                // Simulação de acionamento do alarme
+                if (hours === alarmHour && minutes === alarmMinute && seconds === '00') {
+                    triggerAlarm();
+                }
+            }
+        }
+
+        function triggerAlarm() {
+            clearInterval(alarmInterval);
+            clearInterval(clockInterval);
+            alarmViewEl.classList.add('vibrate');
+
+            // Seleciona afirmação aleatória
+            const randomAffirmation = affirmations[Math.floor(Math.random() * affirmations.length)];
+            affirmationTextEl.textContent = randomAffirmation.text;
+            microTaskEl.textContent = randomAffirmation.task;
+
+            // Mostrar a tela de afirmação
+            affirmationViewEl.classList.remove('hidden');
+        }
+
+        function setAlarm() {
+            const time = alarmTimeEl.value;
+            if (!time) {
+                console.error("Por favor, defina um horário.");
+                return;
+            }
+
+            alarmSet = true;
+            alarmDisplayEl.textContent = time;
+            setupViewEl.classList.add('hidden');
+            alarmViewEl.classList.remove('hidden');
+            alarmViewEl.classList.remove('vibrate');
+
+            // Inicia o relógio e a verificação do alarme
+            if (clockInterval) clearInterval(clockInterval);
+            clockInterval = setInterval(updateClock, 1000);
+            updateClock();
+        }
+
+        function stopAlarm() {
+            alarmViewEl.classList.remove('vibrate');
+            affirmationViewEl.classList.add('hidden');
+            // Reinicia o ciclo de relógio/verificação após o alarme ser parado
+            setAlarm(); 
+        }
+
+        setAlarmBtn.addEventListener('click', setAlarm);
+        simulateAlarmBtn.addEventListener('click', triggerAlarm);
+        stopAlarmBtn.addEventListener('click', stopAlarm);
+        
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', () => {
+            // Inicia o relógio ao carregar, mesmo que o alarme não esteja ativado
+            if (clockInterval) clearInterval(clockInterval);
+            clockInterval = setInterval(updateClock, 1000);
+            updateClock();
+        });
+    </script>
+</body>
+</html>
